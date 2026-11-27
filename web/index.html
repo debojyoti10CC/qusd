@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>qUSD Stablecoin</title>
+<style>
+  :root { --bg:#0a0c12; --panel:#121624; --line:#232b42; --text:#e9ecf5; --muted:#8d95ae; --accent:#7aa2ff; --good:#3fd08f; --warn:#f3b544; --bad:#ff5f6d;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); }
+  header { padding:18px 22px; border-bottom:1px solid var(--line); display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  h1 { margin:0; font-size:19px; } h1 b { color:var(--accent); }
+  .tag { font-size:12px; color:var(--muted); border:1px solid var(--line); border-radius:99px; padding:3px 10px; }
+  main { max-width:1350px; margin:0 auto; padding:16px 22px; display:grid; gap:14px; grid-template-columns:repeat(12,1fr); }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; min-width:0; }
+  .card h2 { margin:0 0 10px; font-size:12px; letter-spacing:.8px; text-transform:uppercase; color:var(--muted); font-weight:600; }
+  .k { grid-column:span 3; } .v { grid-column:span 4; } .ctl { grid-column:span 5; } .log { grid-column:span 7; }
+  @media (max-width:950px){ .k,.v,.ctl,.log{ grid-column:span 12; } }
+  .big { font-size:26px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .sub { color:var(--muted); font-size:12px; margin-top:4px; }
+  .bar { height:8px; background:#1d2338; border-radius:99px; overflow:hidden; margin-top:10px; }
+  .bar i { display:block; height:100%; }
+  .row { display:flex; justify-content:space-between; font-size:13px; margin-top:6px; color:var(--muted); }
+  .row b { color:var(--text); font-weight:600; }
+  .pill { font-size:11px; font-weight:700; padding:2px 8px; border-radius:99px; }
+  .safe { background:#123a2a; color:var(--good);} .risk { background:#4a3810; color:var(--warn);} .dead { background:#4a1820; color:var(--bad);} .lock { background:#2a3355; color:var(--accent);}
+  button { background:#1c2236; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:10px 12px; font-size:13px; cursor:pointer; text-align:left; }
+  button:hover { border-color:var(--accent); } button.red { border-color:#6b2630; color:#ffb7bf; } button.green { border-color:#1f5a40; color:#a6f0cb; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  input[type=range] { width:100%; }
+  #log div { padding:7px 2px; border-bottom:1px solid var(--line); font-size:13px; display:flex; gap:10px; }
+  #log time { color:var(--muted); flex:none; width:70px; }
+  .good { color:var(--good);} .bad { color:var(--bad);} .liq { color:var(--warn);} .oracle { color:var(--accent);}
+</style>
+</head>
+<body>
+<header>
+  <h1><b>qUSD</b> · the stablecoin a quantum computer can't drain</h1>
+  <span class="tag">QoreChain EVM · chain 9800</span>
+  <span class="tag" id="signers">…</span>
+</header>
+<main>
+  <div class="card k"><h2>fETH price (PQ oracle)</h2><div class="big" id="price">–</div><div class="sub" id="round"></div></div>
+  <div class="card k"><h2>qUSD supply</h2><div class="big" id="supply">–</div><div class="sub" id="tcr"></div></div>
+  <div class="card k"><h2>Stability pool</h2><div class="big" id="pool">–</div><div class="sub" id="poolc"></div></div>
+  <div class="card k"><h2>Attacker's loot</h2><div class="big bad" id="loot">–</div><div class="sub">fETH the attacker holds. Must not grow.</div></div>
+
+  <div id="vaults" style="display:contents"></div>
+
+  <div class="card ctl"><h2>Demo controls</h2>
+    <div class="sub">Market</div>
+    <input id="px" type="range" min="900" max="2400" step="50" value="2000" oninput="pxv.textContent='$'+this.value" />
+    <div class="grid">
+      <button onclick="act('price',{price:px.value})">Publish price <b id="pxv">$2000</b> (ML-DSA-87 signed)</button>
+      <button onclick="act('liquidate')">Liquidate vaults below 110%</button>
+      <button onclick="act('redeem')">Redeem 100 qUSD for $1 each</button>
+      <button class="red" onclick="act('forge')">Attacker forges a $1 price</button>
+    </div>
+    <div class="sub" style="margin-top:12px">Q-Day: Alice's ECDSA key has leaked</div>
+    <div class="grid">
+      <button class="red" onclick="act('attack')">Attacker uses Alice's leaked key</button>
+      <button onclick="act('lockdown')">Alice: Lockdown</button>
+      <button class="green" onclick="act('rescue')">Alice: ML-DSA-87 rescue to a safe address</button>
+    </div>
+  </div>
+  <div class="card log"><h2>What just happened</h2><div id="log"></div></div>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  async function act(name, body) {
+    document.body.style.cursor = "progress";
+    await fetch("/action/" + name, { method: "POST", body: body ? JSON.stringify(body) : "" });
+    document.body.style.cursor = "";
+    refresh();
+  }
+  function pill(v) {
+    if (!v.active) return '<span class="pill dead">closed / liquidated</span>';
+    const l = v.lockdown ? ' <span class="pill lock">lockdown</span>' : "";
+    if (v.icr < 110) return '<span class="pill dead">liquidatable</span>' + l;
+    if (v.icr < 150) return '<span class="pill risk">at risk</span>' + l;
+    return '<span class="pill safe">safe</span>' + l;
+  }
+  async function refresh() {
+    const s = await (await fetch("/state")).json();
+    $("price").textContent = "$" + s.price;
+    $("round").textContent = "round " + s.round;
+    $("signers").textContent = s.signers;
+    $("supply").textContent = s.supply;
+    $("tcr").textContent = "system collateral ratio " + s.tcr.toFixed(0) + "%";
+    $("pool").textContent = s.pool.qusd + " qUSD";
+    $("poolc").textContent = "+ " + s.pool.coll + " fETH earned from liquidations";
+    $("loot").textContent = s.attackerStolen === "0" ? "0 stolen" : s.attackerStolen + " fETH";
+    $("vaults").innerHTML = s.vaults.map((v) => {
+      const w = v.active ? Math.min(100, (v.icr / 300) * 100) : 0;
+      const c = !v.active ? "var(--bad)" : v.icr < 110 ? "var(--bad)" : v.icr < 150 ? "var(--warn)" : "var(--good)";
+      return `<div class="card v"><h2>${esc(v.name)}'s vault ${v.name === "alice" ? "(ECDSA key leaked)" : ""}</h2>
+        <div class="big">${v.active ? v.icr.toFixed(0) + "%" : "–"}</div>${pill(v)}
+        <div class="bar"><i style="width:${w}%;background:${c}"></i></div>
+        <div class="row">collateral <b>${v.coll} fETH</b></div>
+        <div class="row">debt <b>${v.debt} qUSD</b></div>
+        <div class="row">classical (ECDSA) outflow left today <b>$${v.classicalLeft}</b></div></div>`;
+    }).join("");
+    $("log").innerHTML = s.log.slice().reverse().map((l) => `<div class="${l.kind}"><time>${new Date(l.t).toLocaleTimeString()}</time><span>${esc(l.text)}</span></div>`).join("");
+  }
+  refresh(); setInterval(refresh, 2000);
+</script>
+</body>
+</html>

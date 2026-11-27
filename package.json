@@ -1,0 +1,35 @@
+{
+  "name": "qusd",
+  "version": "1.0.0",
+  "description": "qUSD: a Q-Day-proof stablecoin on QoreChain",
+  "main": "index.js",
+  "scripts": {
+    "test": "hardhat test --network local",
+    "chain": "node scripts/localchain.cjs",
+    "demo": "hardhat run scripts/demo.ts --network local",
+    "compile": "hardhat compile",
+    "testnet": "tsx scripts/testnet.mts",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit --module nodenext --moduleResolution nodenext --target es2022 --skipLibCheck --strict --esModuleInterop scripts/testnet.mts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "Apache-2.0",
+  "type": "commonjs",
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "5.0.0",
+    "@types/node": "22.15.0",
+    "ganache": "7.9.2",
+    "hardhat": "2.30.0",
+    "ts-node": "10.9.2",
+    "tsx": "4.20.3",
+    "typescript": "5.8.3"
+  },
+  "dependencies": {
+    "@cosmjs/stargate": "0.39.0",
+    "@openzeppelin/contracts": "5.4.0",
+    "@qorechain/evm": "0.14.0",
+    "@qorechain/pqc": "0.2.3",
+    "@qorechain/sdk": "0.14.0",
+    "dotenv": "16.4.7"
+  }
+}

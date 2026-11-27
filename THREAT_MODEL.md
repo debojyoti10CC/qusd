@@ -1,0 +1,32 @@
+# qUSD threat model
+
+Attacker capabilities considered: a quantum computer that recovers secp256k1
+(ECDSA) keys from public keys; ordinary DeFi attackers (price manipulation,
+front-running, replay); a malicious relayer.
+
+| # | Threat | Mitigation | Test |
+|---|---|---|---|
+| T1 | **Forged oracle price** (the #1 DeFi loss vector) | 2-of-3 ML-DSA-87 signatures verified on chain by `pqcVerify` against `pqcKeyStatus` keys with possession proven; no single key can move the price | oracle: forged, tampered, below threshold |
+| T2 | Oracle replay or reordering | Digest binds chain id, contract, signer epoch, round, price, time; `observedAt` must increase | oracle: replay |
+| T3 | Copied public key (register someone's key as yours) | Only keys with `possessionProven` count | oracle + qday: copied key |
+| T4 | Compromised or stale oracle | 60% per-update circuit breaker; 1 h staleness revert (protocol halts instead of using an old price) | oracle: move, stale |
+| T5 | Admin key compromise | There is no admin. qUSD mint/burn rights are fixed at deployment; oracle signers rotate only with a PQ quorum | oracle: rotation |
+| T6 | **Q-Day: leaked ECDSA key of a vault owner** | Classical outflows capped at $1,000/day (USD at oracle price); AI anomaly screen; Lockdown switch that only ML-DSA-87 can undo | qday: cap, lockdown, AI |
+| T7 | Attacker signs with its own PQ key | Signature must verify against the OWNER's registered key | qday: attacker key |
+| T8 | Replay / modification of an owner's PQ action | Digest binds chain, contract, action, owner, amount, recipient, nonce, deadline; nonce increments | qday: changed, replayed, expired, other contract |
+| T9 | Malicious relayer | Relayer can only submit what the owner signed; for Close the relayer pays the debt | qday: PQ close |
+| T10 | Undercollateralized vaults | 110% MCR on every action; liquidation into the pool; redistribution when the pool is short; last vault cannot be liquidated into nothing | vaults |
+| T11 | Peg loss | Redemptions at $1 of collateral from the lowest-ratio vaults | vaults: redeem |
+| T12 | Accounting drift | Randomized run: collateral held == totalColl, Σ debt == totalDebt == qUSD supply, pool qUSD == totalDeposits | vaults: books |
+| T13 | Reentrancy | `nonReentrant` on every state-changing entry point; OZ SafeERC20 | (design) |
+
+## Known limits
+
+- Redemptions take a caller-supplied ascending list, not a global sorted list:
+  a redeemer could skip a lower vault (fairness, not solvency).
+- No recovery mode (system-wide 150% rule) and no qUSD interest rate.
+- Stability-pool shares are not front-running-proof (same as Liquity v1).
+- The $1,000/day classical cap is per vault and in USD at the oracle price.
+- Local tests mock the precompiles (see README); the AI precompile fails open
+  when absent.
+- Not audited. The two-stage QCAI audit reports go in `docs/audit/`.
