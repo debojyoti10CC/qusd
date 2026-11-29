@@ -1,6 +1,7 @@
 # qUSD: the stablecoin a quantum computer can't drain
 
 [![Built on QoreChain](https://build.qorechain.io/badge/qusd.svg)](https://build.qorechain.io/p/qusd)
+[![CI](https://github.com/debojyoti10CC/qusd/actions/workflows/ci.yml/badge.svg)](https://github.com/debojyoti10CC/qusd/actions/workflows/ci.yml)
 
 qUSD is a collateralized stablecoin for **QoreChain**, built like Liquity, with
 post-quantum protection in the three places DeFi actually gets robbed:
