@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run compile
+      - run: npm run typecheck
+      - name: Start the local chain (Ganache, chain id 9800)
+        run: |
+          nohup npm run chain > localchain.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf -X POST -H 'content-type: application/json' \
+              -d '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}' \
+              http://127.0.0.1:8545 && exit 0
+            sleep 1
+          done
+          cat localchain.log
+          exit 1
+      - name: Tests (real ML-DSA-87 signatures)
+        run: npm test
+      - name: Live testnet precompile check
+        run: npm run testnet -- doctor
+        continue-on-error: true
