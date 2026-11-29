@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>qUSD · local demo</title>
+<link rel="icon" href="data:," />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -217,10 +218,8 @@
   }
   function vaultState(v) {
     if (!v.active) return status("bad", "Closed or liquidated");
-    if (v.lockdown) return status("warn", "Lockdown");
-    if (v.icr < 110) return status("bad", "Liquidatable");
-    if (v.icr < 150) return status("warn", "At risk");
-    return status("ok", "Safe");
+    const health = v.icr < 110 ? status("bad", "Liquidatable") : v.icr < 150 ? status("warn", "At risk") : status("ok", "Safe");
+    return v.lockdown ? `<span class="res">${health}${status("warn", "Lockdown")}</span>` : health;
   }
   async function refresh() {
     let s;

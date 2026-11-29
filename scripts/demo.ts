@@ -164,10 +164,10 @@ async function main() {
         if (active && debt > 0n) order.push({ a: s.address, icr: await manager.icrOf(s.address) });
       }
       order.sort((x, y) => (x.icr < y.icr ? -1 : 1));
-      const amount = E(100);
-      const before = await fETH.balanceOf(bob.address);
-      await manager.connect(bob).redeem(amount, order.map((o) => o.a));
-      note("info", `Bob redeemed 100 qUSD for ${fmt((await fETH.balanceOf(bob.address)) - before, 5)} fETH ($1 per qUSD minus 0.5%): the peg floor.`);
+      const amount = E(100); // Carol kept 200 qUSD out of the stability pool
+      const before = await fETH.balanceOf(carol.address);
+      await manager.connect(carol).redeem(amount, order.map((o) => o.a));
+      note("info", `Carol redeemed 100 qUSD for ${fmt((await fETH.balanceOf(carol.address)) - before, 5)} fETH ($1 per qUSD minus 0.5%): the peg floor.`);
     },
   };
 
