@@ -3,67 +3,178 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>qUSD on the QoreChain testnet</title>
+<title>qUSD · QoreChain testnet</title>
+<meta name="description" content="Read-only view of the qUSD stablecoin deployment on the QoreChain testnet." />
 <!--
   Read-only view of the qUSD deployment on the QoreChain testnet (EVM chain 9800).
   A static page: open the file in a browser, no server and no wallet needed.
   Every number is read from the chain with eth_call.
 -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
-  :root { --bg:#0a0c12; --panel:#121624; --line:#232b42; --text:#e9ecf5; --muted:#8d95ae; --accent:#7aa2ff; --good:#3fd08f; --warn:#f3b544; --bad:#ff5f6d;
-    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); }
-  header { padding:18px 22px; border-bottom:1px solid var(--line); display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
-  h1 { margin:0; font-size:19px; } h1 b { color:var(--accent); }
-  .tag { font-size:12px; color:var(--muted); border:1px solid var(--line); border-radius:99px; padding:3px 10px; }
-  .tag.ok { color:var(--good); border-color:#1f5a40; } .tag.off { color:var(--warn); border-color:#4a3810; } .tag.err { color:var(--bad); border-color:#6b2630; }
-  main { max-width:1350px; margin:0 auto; padding:16px 22px; display:grid; gap:14px; grid-template-columns:repeat(12,1fr); }
-  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; min-width:0; }
-  .card h2 { margin:0 0 10px; font-size:12px; letter-spacing:.8px; text-transform:uppercase; color:var(--muted); font-weight:600; }
-  .k { grid-column:span 3; } .half { grid-column:span 6; } .full { grid-column:span 12; }
-  @media (max-width:950px){ .k,.half{ grid-column:span 12; } }
-  .big { font-size:26px; font-weight:700; font-variant-numeric:tabular-nums; }
-  .sub { color:var(--muted); font-size:12px; margin-top:4px; }
-  .row { display:flex; justify-content:space-between; gap:12px; font-size:13px; margin-top:6px; color:var(--muted); }
-  .row b { color:var(--text); font-weight:600; text-align:right; overflow-wrap:anywhere; }
-  code { font-family: ui-monospace, Consolas, monospace; font-size:12px; overflow-wrap:anywhere; }
-  .pill { font-size:11px; font-weight:700; padding:2px 8px; border-radius:99px; }
-  .safe { background:#123a2a; color:var(--good);} .lock { background:#2a3355; color:var(--accent);} .dead { background:#4a1820; color:var(--bad);}
-  table { width:100%; border-collapse:collapse; font-size:13px; }
-  td { padding:7px 4px; border-bottom:1px solid var(--line); vertical-align:top; }
-  td:last-child { color:var(--muted); } td.refused { color:var(--good); }
+  /* Design tokens (Kimia style foundations). Components use these, not raw values. */
+  :root {
+    --color-surface-base:#000000; --color-surface-muted:#101013; --color-surface-raised:#1f1f24;
+    --color-border-strong:#2a2a30; --color-border-subtle:#1f1f24;
+    --color-text-primary:#f4f4f5; --color-text-secondary:#8b8b93; --color-text-inverse:#0b0b0d;
+    --color-status-ok:#4ade80; --color-status-warn:#fbbf24; --color-status-bad:#f87171;
+    --font-primary: Poppins, "Poppins Fallback", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+    --font-xs:11px; --font-sm:12px; --font-md:13px; --font-lg:14px; --font-xl:15px; --font-2xl:16px; --font-3xl:20px;
+    --space-1:6px; --space-2:8px; --space-3:10px; --space-4:12px; --space-5:16px; --space-6:20px; --space-7:24px; --space-8:32px;
+    --radius-xs:8px; --radius-sm:12px; --radius-pill:9999px;
+    --shadow-1: rgba(0,0,0,.55) 0 2px 4px 0 inset, rgba(255,255,255,.08) 0 -1px 0 0 inset, rgba(255,255,255,.06) 0 1px 0 0;
+    --shadow-2: rgba(255,255,255,.45) 0 1px 0 0 inset, rgba(0,0,0,.22) 0 -2px 4px 0 inset, rgba(0,0,0,.45) 0 3px 0 0, rgba(0,0,0,.4) 0 6px 12px 0;
+    --motion-instant:120ms; --motion-fast:150ms;
+  }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--color-surface-base); color:var(--color-text-primary); font-family:var(--font-primary); font-size:var(--font-lg); font-weight:400; line-height:24px; -webkit-font-smoothing:antialiased; }
+  a { color:inherit; text-decoration:none; }
+  :focus-visible { outline:2px solid var(--color-text-primary); outline-offset:2px; border-radius:var(--radius-xs); }
+  .wrap { max-width:1120px; margin:0 auto; padding:0 var(--space-7); }
+
+  nav { border-bottom:1px solid var(--color-border-subtle); position:sticky; top:0; background:rgba(0,0,0,.88); backdrop-filter:blur(10px); z-index:5; }
+  nav .wrap { height:64px; display:flex; align-items:center; justify-content:space-between; gap:var(--space-5); }
+  .brand { display:flex; align-items:center; gap:var(--space-3); font-weight:600; font-size:var(--font-xl); }
+  .mark { width:28px; height:28px; border-radius:var(--radius-xs); background:var(--color-text-primary); color:var(--color-text-inverse); box-shadow:var(--shadow-2); display:grid; place-items:center; font-size:var(--font-lg); font-weight:700; }
+  .brand span { color:var(--color-text-secondary); font-weight:400; }
+  .links { display:flex; align-items:center; gap:var(--space-2); font-size:var(--font-md); }
+  .links a { color:var(--color-text-secondary); padding:var(--space-1) var(--space-4); border-radius:var(--radius-pill); transition:color var(--motion-fast), background var(--motion-fast); }
+  .links a:hover { color:var(--color-text-primary); background:var(--color-surface-muted); }
+  .links a:active { background:var(--color-surface-raised); }
+  .net { display:flex; align-items:center; gap:var(--space-2); font-size:var(--font-sm); color:var(--color-text-primary); padding:var(--space-1) var(--space-4); margin-left:var(--space-2); border-radius:var(--radius-pill); background:var(--color-surface-muted); box-shadow:var(--shadow-1); white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .dot { width:6px; height:6px; border-radius:50%; background:var(--color-text-secondary); flex:none; }
+  .dot.ok { background:var(--color-status-ok); } .dot.warn { background:var(--color-status-warn); } .dot.bad { background:var(--color-status-bad); }
+
+  .hero { padding:var(--space-8) 0 var(--space-7); }
+  .eyebrow { display:inline-block; font-size:var(--font-xs); letter-spacing:.08em; text-transform:uppercase; color:var(--color-text-secondary); padding:var(--space-1) var(--space-4); border:1px solid var(--color-border-strong); border-radius:var(--radius-pill); line-height:16px; }
+  h1 { margin:var(--space-5) 0 var(--space-2); font-size:var(--font-3xl); line-height:28px; font-weight:600; letter-spacing:-.01em; }
+  .lede { margin:0; color:var(--color-text-secondary); font-size:var(--font-lg); max-width:680px; }
+
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); border:1px solid var(--color-border-strong); border-radius:var(--radius-sm); background:var(--color-surface-muted); }
+  .stat { padding:var(--space-6) var(--space-7); border-left:1px solid var(--color-border-strong); min-width:0; }
+  .stat:first-child { border-left:0; }
+  .label { font-size:var(--font-xs); letter-spacing:.08em; text-transform:uppercase; color:var(--color-text-secondary); font-weight:500; line-height:16px; }
+  .value { margin-top:var(--space-2); font-size:var(--font-3xl); line-height:28px; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .value small { font-size:var(--font-sm); color:var(--color-text-secondary); font-weight:400; margin-left:var(--space-1); }
+  .hint { margin-top:var(--space-1); font-size:var(--font-sm); line-height:20px; color:var(--color-text-secondary); }
+
+  section { padding:var(--space-8) 0 0; }
+  .head { display:flex; align-items:center; justify-content:space-between; gap:var(--space-5); margin-bottom:var(--space-4); min-height:24px; }
+  h2 { margin:0; font-size:var(--font-2xl); font-weight:600; }
+  .head p { margin:0; color:var(--color-text-secondary); font-size:var(--font-md); }
+  .panel { border:1px solid var(--color-border-strong); border-radius:var(--radius-sm); background:var(--color-surface-muted); overflow:hidden; }
+  .cols { display:grid; grid-template-columns:5fr 7fr; gap:var(--space-6); align-items:start; }
+
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; font-size:var(--font-xs); letter-spacing:.08em; text-transform:uppercase; color:var(--color-text-secondary); font-weight:500; padding:var(--space-3) var(--space-7); border-bottom:1px solid var(--color-border-strong); }
+  td { padding:var(--space-4) var(--space-7); border-bottom:1px solid var(--color-border-subtle); vertical-align:middle; }
+  tr:last-child td { border-bottom:0; }
+  tbody tr { transition:background var(--motion-instant); } tbody tr:hover { background:rgba(255,255,255,.02); }
+  td.num { color:var(--color-text-secondary); font-size:var(--font-sm); width:1%; padding-right:0; font-variant-numeric:tabular-nums; }
+  td.r, th.r { text-align:right; }
+  .name { font-weight:500; } .desc { color:var(--color-text-secondary); font-size:var(--font-md); }
+  .mono { font-family:var(--font-mono); font-size:var(--font-sm); color:var(--color-text-secondary); }
+  .status { display:inline-flex; align-items:center; gap:var(--space-1); font-size:var(--font-sm); font-weight:500; line-height:16px; white-space:nowrap; padding:var(--space-1) var(--space-3); border-radius:var(--radius-pill); background:var(--color-surface-raised); box-shadow:var(--shadow-1); color:var(--color-text-primary); }
+  .res { display:inline-flex; align-items:center; gap:var(--space-3); justify-content:flex-end; flex-wrap:wrap; }
+  button.copy { all:unset; cursor:pointer; font-family:var(--font-mono); font-size:var(--font-sm); line-height:16px; color:var(--color-text-secondary); padding:var(--space-1) var(--space-2); border-radius:var(--radius-xs); transition:color var(--motion-fast), background var(--motion-fast); }
+  button.copy:hover { color:var(--color-text-primary); background:var(--color-surface-raised); }
+  button.copy:active { box-shadow:var(--shadow-1); }
+  button.copy:focus-visible { outline:2px solid var(--color-text-primary); outline-offset:2px; }
+
+  .vault { padding:var(--space-7); }
+  .ratio { display:flex; align-items:flex-end; justify-content:space-between; gap:var(--space-4); }
+  .ratio .value { margin-top:var(--space-1); }
+  .gauge { position:relative; height:8px; border-radius:var(--radius-pill); background:var(--color-surface-base); box-shadow:var(--shadow-1); margin:var(--space-5) 0 var(--space-2); }
+  .gauge i { position:absolute; left:0; top:0; bottom:0; border-radius:var(--radius-pill); background:var(--color-status-ok); transition:width var(--motion-fast); }
+  .gauge b { position:absolute; top:-3px; bottom:-3px; width:2px; background:var(--color-text-primary); border-radius:1px; }
+  .scale { display:flex; justify-content:space-between; font-size:var(--font-xs); line-height:16px; color:var(--color-text-secondary); font-variant-numeric:tabular-nums; }
+  dl { margin:var(--space-5) 0 0; }
+  dl div { display:flex; justify-content:space-between; align-items:center; gap:var(--space-5); padding:var(--space-3) 0; border-top:1px solid var(--color-border-subtle); }
+  dt { color:var(--color-text-secondary); font-size:var(--font-md); } dd { margin:0; font-variant-numeric:tabular-nums; text-align:right; }
+
+  footer { margin-top:var(--space-8); border-top:1px solid var(--color-border-subtle); padding:var(--space-7) 0 var(--space-8); color:var(--color-text-secondary); font-size:var(--font-sm); }
+  footer .wrap { display:flex; justify-content:space-between; gap:var(--space-5); flex-wrap:wrap; }
+
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+  @media (max-width:900px) {
+    .stats { grid-template-columns:repeat(2,1fr); } .stat:nth-child(3) { border-left:0; } .stat:nth-child(n+3) { border-top:1px solid var(--color-border-strong); }
+    .cols { grid-template-columns:1fr; } .links a { display:none; }
+    .hide-s { display:none; } td, th { padding-left:var(--space-5); padding-right:var(--space-5); } .wrap { padding:0 var(--space-5); }
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1><b>qUSD</b> · live on the QoreChain testnet</h1>
-  <span class="tag">qorechain-diana · EVM chain 9800</span>
-  <span class="tag" id="block">connecting…</span>
-  <span class="tag" id="pc1">pqcVerify …</span>
-  <span class="tag" id="pc2">pqcKeyStatus …</span>
-  <span class="tag" id="pc3">aiAnomalyCheck …</span>
-</header>
-<main>
-  <div class="card k"><h2>tfETH price (PQ oracle)</h2><div class="big" id="price">–</div><div class="sub" id="round"></div></div>
-  <div class="card k"><h2>qUSD supply</h2><div class="big" id="supply">–</div><div class="sub" id="tcr"></div></div>
-  <div class="card k"><h2>Collateral locked</h2><div class="big" id="coll">–</div><div class="sub" id="owners"></div></div>
-  <div class="card k"><h2>Stability pool</h2><div class="big" id="pool">–</div><div class="sub" id="poolc"></div></div>
-
-  <div class="card half"><h2>Vault of the deployer</h2>
-    <div class="big" id="icr">–</div><span id="vpill"></span>
-    <div class="row">owner <b><code id="owner"></code></b></div>
-    <div class="row">collateral <b id="vcoll">–</b></div>
-    <div class="row">debt <b id="vdebt">–</b></div>
-    <div class="row">classical (ECDSA) outflow left today <b id="vleft">–</b></div>
-    <div class="row">ML-DSA-87 actions executed (nonce) <b id="vnonce">–</b></div>
+<nav><div class="wrap">
+  <div class="brand"><div class="mark">q</div>qUSD <span>/ testnet</span></div>
+  <div class="links">
+    <a href="https://github.com/debojyoti10CC/qusd">GitHub</a>
+    <a href="https://build.qorechain.io/p/qusd">Developer Fest</a>
+    <div class="net"><i class="dot" id="netdot"></i><span id="net">connecting</span></div>
   </div>
-  <div class="card half"><h2>Contracts</h2><div id="contracts"></div></div>
+</div></nav>
 
-  <div class="card full"><h2>Q-Day run recorded on chain (<code>npm run testnet -- smoke</code>)</h2>
-    <table id="smoke"><tr><td>loading…</td></tr></table>
+<div class="wrap">
+  <div class="hero">
+    <div class="eyebrow">QoreChain testnet · EVM chain 9800</div>
+    <h1>The stablecoin a quantum computer can't drain.</h1>
+    <p class="lede">qUSD is a collateralized stablecoin whose price oracle and vault withdrawals are authorized by ML-DSA-87 signatures, verified on chain by QoreChain's post-quantum precompiles. This page reads the live deployment directly from the network.</p>
   </div>
-</main>
+
+  <div class="stats">
+    <div class="stat"><div class="label">Oracle price</div><div class="value" id="price">—</div><div class="hint" id="round">&nbsp;</div></div>
+    <div class="stat"><div class="label">qUSD supply</div><div class="value" id="supply">—</div><div class="hint" id="tcr">&nbsp;</div></div>
+    <div class="stat"><div class="label">Collateral locked</div><div class="value" id="coll">—</div><div class="hint" id="owners">&nbsp;</div></div>
+    <div class="stat"><div class="label">Stability pool</div><div class="value" id="pool">—</div><div class="hint" id="poolc">&nbsp;</div></div>
+  </div>
+
+  <section>
+    <div class="head"><h2>Post-quantum precompiles</h2><p>Status reported by the network</p></div>
+    <div class="panel"><table>
+      <thead><tr><th>Precompile</th><th class="hide-s">Address</th><th class="hide-s">Used for</th><th class="r">Status</th></tr></thead>
+      <tbody>
+        <tr><td class="name">pqcVerify</td><td class="mono hide-s">0x0A01</td><td class="desc hide-s">Checks every oracle price and every vault rescue signature</td><td class="r" id="pc-a01"></td></tr>
+        <tr><td class="name">pqcKeyStatus</td><td class="mono hide-s">0x0A02</td><td class="desc hide-s">Looks up the registered ML-DSA-87 key and its proof of possession</td><td class="r" id="pc-a02"></td></tr>
+        <tr><td class="name">aiAnomalyCheck</td><td class="mono hide-s">0x0B02</td><td class="desc hide-s">Optional screen on classical withdrawals; skipped while inactive</td><td class="r" id="pc-b02"></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <div class="cols">
+      <div>
+        <div class="head"><h2>Vault</h2><p id="vstate"></p></div>
+        <div class="panel vault">
+          <div class="ratio"><div><div class="label">Collateral ratio</div><div class="value" id="icr">—</div></div><div class="hint">Minimum 110%</div></div>
+          <div class="gauge"><i id="gfill" style="width:0"></i><b style="left:1.25%"></b></div>
+          <div class="scale"><span>100%</span><span>300%</span><span>500%</span><span>700%</span><span>900%+</span></div>
+          <dl>
+            <div><dt>Owner</dt><dd><button class="copy" id="owner"></button></dd></div>
+            <div><dt>Collateral</dt><dd id="vcoll">—</dd></div>
+            <div><dt>Debt</dt><dd id="vdebt">—</dd></div>
+            <div><dt>ECDSA-only outflow left today</dt><dd id="vleft">—</dd></div>
+            <div><dt>ML-DSA-87 actions executed</dt><dd id="vnonce">—</dd></div>
+          </dl>
+        </div>
+      </div>
+      <div>
+        <div class="head"><h2>Contracts</h2><p>Click an address to copy</p></div>
+        <div class="panel"><table><thead><tr><th>Contract</th><th class="hide-s">Role</th><th class="r">Address</th></tr></thead><tbody id="contracts"></tbody></table></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head"><h2>On-chain proof: a leaked ECDSA key against a vault</h2><p id="ran"></p></div>
+    <div class="panel"><table><thead><tr><th></th><th>Step</th><th class="r">Result</th></tr></thead><tbody id="smoke"><tr><td></td><td class="desc">Loading…</td><td></td></tr></tbody></table></div>
+  </section>
+</div>
+
+<footer><div class="wrap"><span>qUSD · Apache-2.0 · testnet deployment, not audited</span><span>Data: evm-testnet.qore.host, read with eth_call</span></div></footer>
+
 <script>
   const RPC = "https://evm-testnet.qore.host";
   const REST = "https://api-testnet.qore.host";
@@ -79,49 +190,58 @@
   // Function selectors (first 4 bytes of keccak256 of the signature).
   const SEL = {
     latestPrice: "0xa3e6ba94", round: "0x146ca531", updatedAt: "0x7519ab50", maxAge: "0x687043c5", threshold: "0x42cde4e8", signerCount: "0x7ca548c6",
-    totalColl: "0x235ee4a7", totalDebt: "0xfc7b9c18", ownerCount: "0x0db02622", aiScreenActive: "0x2ed530cc",
+    totalColl: "0x235ee4a7", totalDebt: "0xfc7b9c18", ownerCount: "0x0db02622",
     vaultOf: "0x0709df45", guards: "0x6b462151", classicalLeftToday: "0x5df63ce9",
     totalSupply: "0x18160ddd", totalDeposits: "0x7d882097", totalCollateral: "0x4ac8eb5f",
   };
   const $ = (id) => document.getElementById(id);
-  const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const short = (h) => h.slice(0, 10) + "…" + h.slice(-8);
+  const status = (kind, text) => `<span class="status"><i class="dot ${kind}"></i>${esc(text)}</span>`;
+  const copyBtn = (full) => `<button class="copy" data-copy="${esc(full)}" title="${esc(full)}" aria-label="Copy ${esc(full)}">${esc(short(full))}</button>`;
+  const unit = (n, u) => `${n}<small>${u}</small>`;
+
   let id = 0;
   async function rpc(method, params) {
     const r = await (await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: ++id, method, params }) })).json();
     if (r.error) throw new Error(r.error.message);
     return r.result;
   }
-  const arg = (a) => a.toLowerCase().replace("0x", "").padStart(64, "0");
   // eth_call returning the 32-byte words of the result.
   async function call(to, sel, a) {
-    const hex = (await rpc("eth_call", [{ to, data: sel + (a ? arg(a) : "") }, "latest"])).slice(2);
+    const data = sel + (a ? a.toLowerCase().replace("0x", "").padStart(64, "0") : "");
+    const hex = (await rpc("eth_call", [{ to, data }, "latest"])).slice(2);
     if (!hex) throw new Error("empty result");
     return hex.match(/.{64}/g).map((w) => BigInt("0x" + w));
   }
   const one = async (to, sel, a) => (await call(to, sel, a))[0];
-  const fmt = (x, d = 2) => (Number(x / 10n ** 12n) / 1e6).toLocaleString(undefined, { maximumFractionDigits: d });
-  function tag(el, label, state) {
-    $(el).textContent = label;
-    $(el).className = "tag " + state;
+  const fmt = (x, d = 2) => (Number(x / 10n ** 12n) / 1e6).toLocaleString("en-US", { maximumFractionDigits: d });
+  const pct = (coll, price, debt) => Number((coll * price) / debt / 10n ** 14n) / 100;
+  function ago(sec) {
+    if (sec < 90) return "just now";
+    if (sec < 5400) return Math.round(sec / 60) + " min ago";
+    return Math.round(sec / 3600) + " h ago";
   }
 
   async function precompiles() {
+    const rows = { a01: "pc-a01", a02: "pc-a02", b02: "pc-b02" };
     try {
       const p = await (await fetch(REST + "/cosmos/evm/vm/v1/params")).json();
       const active = (p.params.active_static_precompiles || []).map((a) => a.toLowerCase());
-      const has = (a) => active.includes("0x" + a.padStart(40, "0"));
-      tag("pc1", "pqcVerify 0x0A01 " + (has("a01") ? "active" : "inactive"), has("a01") ? "ok" : "err");
-      tag("pc2", "pqcKeyStatus 0x0A02 " + (has("a02") ? "active" : "inactive"), has("a02") ? "ok" : "err");
-      tag("pc3", "aiAnomalyCheck 0x0B02 " + (has("b02") ? "active" : "not active yet"), has("b02") ? "ok" : "off");
+      for (const [suffix, el] of Object.entries(rows)) {
+        const on = active.includes("0x" + suffix.padStart(40, "0"));
+        $(el).innerHTML = on ? status("ok", "Active") : suffix === "b02" ? status("warn", "Not active on testnet") : status("bad", "Inactive");
+      }
     } catch {
-      for (const e of ["pc1", "pc2", "pc3"]) tag(e, $(e).textContent.split(" ")[0] + " unknown", "off");
+      for (const el of Object.values(rows)) $(el).innerHTML = status("idle", "Unknown");
     }
   }
 
   async function refresh() {
     try {
       const block = await rpc("eth_getBlockByNumber", ["latest", false]);
-      tag("block", "block " + parseInt(block.number, 16).toLocaleString(), "ok");
+      $("netdot").className = "dot ok";
+      $("net").textContent = "block " + parseInt(block.number, 16).toLocaleString("en-US");
       const now = BigInt(parseInt(block.timestamp, 16));
       const [price, round, updatedAt, maxAge, threshold, signers, totalColl, totalDebt, owners, supply, deposits, poolColl] = await Promise.all([
         one(D.oracle, SEL.latestPrice), one(D.oracle, SEL.round), one(D.oracle, SEL.updatedAt), one(D.oracle, SEL.maxAge), one(D.oracle, SEL.threshold), one(D.oracle, SEL.signerCount),
@@ -129,44 +249,70 @@
         one(D.qusd, SEL.totalSupply), one(D.stabilityPool, SEL.totalDeposits), one(D.stabilityPool, SEL.totalCollateral),
       ]);
       const age = now > updatedAt ? now - updatedAt : 0n;
-      const stale = age > maxAge;
-      $("price").textContent = "$" + fmt(price);
-      $("round").textContent = `round ${round} · signed by ${threshold} of ${signers} ML-DSA-87 keys · ${stale ? "STALE: protocol paused until a new price" : "updated " + Math.round(Number(age) / 60) + " min ago"}`;
-      $("supply").textContent = fmt(supply);
-      $("tcr").textContent = totalDebt > 0n ? "system collateral ratio " + (Number((totalColl * price) / totalDebt / 10n ** 14n) / 100).toFixed(0) + "%" : "no debt";
-      $("coll").textContent = fmt(totalColl, 4) + " tfETH";
-      $("owners").textContent = owners + " vault owner(s) so far";
-      $("pool").textContent = fmt(deposits) + " qUSD";
-      $("poolc").textContent = "+ " + fmt(poolColl, 4) + " tfETH from liquidations";
+      $("price").innerHTML = unit("$" + fmt(price), "tfETH");
+      $("round").textContent = age > maxAge ? `Stale: protocol paused until a new signed price` : `Round ${round}, signed by ${threshold} of ${signers} keys, ${ago(Number(age))}`;
+      $("supply").innerHTML = unit(fmt(supply), "qUSD");
+      $("tcr").textContent = totalDebt > 0n ? `System collateral ratio ${pct(totalColl, price, totalDebt).toFixed(0)}%` : "No debt outstanding";
+      $("coll").innerHTML = unit(fmt(totalColl, 4), "tfETH");
+      $("owners").textContent = owners === 1n ? "1 vault" : owners + " vaults";
+      $("pool").innerHTML = unit(fmt(deposits), "qUSD");
+      $("poolc").textContent = poolColl > 0n ? `${fmt(poolColl, 4)} tfETH earned from liquidations` : "No liquidations yet";
 
       const [v, g, left] = await Promise.all([call(D.vaultManager, SEL.vaultOf, D.deployer), call(D.vaultManager, SEL.guards, D.deployer), one(D.vaultManager, SEL.classicalLeftToday, D.deployer)]);
       const [vcoll, vdebt, active] = v;
-      $("owner").textContent = D.deployer;
-      $("icr").textContent = active && vdebt > 0n ? (Number((vcoll * price) / vdebt / 10n ** 14n) / 100).toFixed(0) + "%" : "–";
-      $("vpill").innerHTML = !active ? '<span class="pill dead">no vault</span>' : g[4] ? '<span class="pill lock">lockdown: ECDSA outflows off</span>' : '<span class="pill safe">open</span>';
+      const ratio = active && vdebt > 0n ? pct(vcoll, price, vdebt) : null;
+      $("icr").textContent = ratio === null ? "—" : ratio.toFixed(0) + "%";
+      $("gfill").style.width = ratio === null ? "0" : Math.max(0, Math.min(100, ((ratio - 100) / 800) * 100)) + "%";
+      $("gfill").style.background = ratio !== null && ratio < 110 ? "var(--color-status-bad)" : ratio !== null && ratio < 150 ? "var(--color-status-warn)" : "var(--color-status-ok)";
+      $("vstate").innerHTML = !active ? status("idle", "No vault") : g[4] ? status("warn", "Lockdown: ECDSA outflows off") : status("ok", "Open");
       $("vcoll").textContent = fmt(vcoll, 4) + " tfETH";
       $("vdebt").textContent = fmt(vdebt) + " qUSD";
       $("vleft").textContent = "$" + fmt(left);
       $("vnonce").textContent = g[3];
     } catch (e) {
-      tag("block", "testnet unreachable: " + e.message, "err");
+      $("netdot").className = "dot bad";
+      $("net").textContent = "testnet unreachable";
     }
   }
 
   async function smoke() {
     try {
       const s = await (await fetch(SMOKE)).json();
-      $("smoke").innerHTML = s.steps.map((x) => {
-        const refused = x.result.startsWith("refused");
-        return `<tr><td>${esc(x.step)}</td><td class="${refused ? "refused" : ""}">${x.result.startsWith("0x") ? "<code>" + esc(x.result) + "</code>" : esc(x.result)}</td></tr>`;
-      }).join("") + `<tr><td>run at</td><td>${esc(new Date(s.ranAt).toUTCString())}</td></tr>`;
+      $("ran").textContent = "Recorded " + new Date(s.ranAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }) + " UTC";
+      $("smoke").innerHTML = s.steps.map((x, i) => {
+        const r = x.result;
+        const cell = r.startsWith("0x") ? `<span class="res">${copyBtn(r)}${status("ok", "Confirmed")}</span>` : r.startsWith("refused") ? `<span class="res"><span class="mono">${esc(r.replace("refused: ", ""))}</span>${status("bad", "Refused")}</span>` : `<span class="mono">${esc(r)}</span>`;
+        const step = x.step.charAt(0).toUpperCase() + x.step.slice(1);
+        return `<tr><td class="num">${String(i + 1).padStart(2, "0")}</td><td>${esc(step)}</td><td class="r">${cell}</td></tr>`;
+      }).join("");
     } catch {
-      $("smoke").innerHTML = "<tr><td>See deployments/testnet-smoke.json in the repository.</td></tr>";
+      $("smoke").innerHTML = `<tr><td></td><td class="desc">See deployments/testnet-smoke.json in the repository.</td><td></td></tr>`;
     }
   }
 
-  $("contracts").innerHTML = [["Collateral (tfETH)", D.collateral], ["PQOracle", D.oracle], ["StabilityPool", D.stabilityPool], ["VaultManager", D.vaultManager], ["QUSD", D.qusd]]
-    .map(([n, a]) => `<div class="row">${n} <b><code>${a}</code></b></div>`).join("");
+  $("owner").dataset.copy = $("owner").title = D.deployer;
+  $("owner").textContent = short(D.deployer);
+  $("contracts").innerHTML = [
+    ["VaultManager", "Vaults, liquidation, Q-Day guard", D.vaultManager],
+    ["PQOracle", "2-of-3 ML-DSA-87 price feed", D.oracle],
+    ["StabilityPool", "Absorbs liquidated debt", D.stabilityPool],
+    ["QUSD", "The stablecoin (ERC-20)", D.qusd],
+    ["Collateral", "tfETH test token", D.collateral],
+  ].map(([n, role, a]) => `<tr><td class="name">${n}</td><td class="desc hide-s">${role}</td><td class="r">${copyBtn(a)}</td></tr>`).join("");
+
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("button.copy");
+    if (!b) return;
+    try {
+      await navigator.clipboard.writeText(b.dataset.copy);
+      const old = b.textContent;
+      b.textContent = "Copied";
+      setTimeout(() => (b.textContent = old), 900);
+    } catch {
+      b.textContent = b.dataset.copy; // clipboard blocked: show the full value to select
+    }
+  });
+
   precompiles(); smoke(); refresh(); setInterval(refresh, 8000);
 </script>
 </body>

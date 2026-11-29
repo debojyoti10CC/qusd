@@ -3,107 +3,269 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>qUSD Stablecoin</title>
+<title>qUSD · local demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
-  :root { --bg:#0a0c12; --panel:#121624; --line:#232b42; --text:#e9ecf5; --muted:#8d95ae; --accent:#7aa2ff; --good:#3fd08f; --warn:#f3b544; --bad:#ff5f6d;
-    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); }
-  header { padding:18px 22px; border-bottom:1px solid var(--line); display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
-  h1 { margin:0; font-size:19px; } h1 b { color:var(--accent); }
-  .tag { font-size:12px; color:var(--muted); border:1px solid var(--line); border-radius:99px; padding:3px 10px; }
-  main { max-width:1350px; margin:0 auto; padding:16px 22px; display:grid; gap:14px; grid-template-columns:repeat(12,1fr); }
-  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; min-width:0; }
-  .card h2 { margin:0 0 10px; font-size:12px; letter-spacing:.8px; text-transform:uppercase; color:var(--muted); font-weight:600; }
-  .k { grid-column:span 3; } .v { grid-column:span 4; } .ctl { grid-column:span 5; } .log { grid-column:span 7; }
-  @media (max-width:950px){ .k,.v,.ctl,.log{ grid-column:span 12; } }
-  .big { font-size:26px; font-weight:700; font-variant-numeric:tabular-nums; }
-  .sub { color:var(--muted); font-size:12px; margin-top:4px; }
-  .bar { height:8px; background:#1d2338; border-radius:99px; overflow:hidden; margin-top:10px; }
-  .bar i { display:block; height:100%; }
-  .row { display:flex; justify-content:space-between; font-size:13px; margin-top:6px; color:var(--muted); }
-  .row b { color:var(--text); font-weight:600; }
-  .pill { font-size:11px; font-weight:700; padding:2px 8px; border-radius:99px; }
-  .safe { background:#123a2a; color:var(--good);} .risk { background:#4a3810; color:var(--warn);} .dead { background:#4a1820; color:var(--bad);} .lock { background:#2a3355; color:var(--accent);}
-  button { background:#1c2236; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:10px 12px; font-size:13px; cursor:pointer; text-align:left; }
-  button:hover { border-color:var(--accent); } button.red { border-color:#6b2630; color:#ffb7bf; } button.green { border-color:#1f5a40; color:#a6f0cb; }
-  .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-  input[type=range] { width:100%; }
-  #log div { padding:7px 2px; border-bottom:1px solid var(--line); font-size:13px; display:flex; gap:10px; }
-  #log time { color:var(--muted); flex:none; width:70px; }
-  .good { color:var(--good);} .bad { color:var(--bad);} .liq { color:var(--warn);} .oracle { color:var(--accent);}
+  /* Design tokens (Kimia style foundations). Components use these, not raw values. */
+  :root {
+    --color-surface-base:#000000; --color-surface-muted:#101013; --color-surface-raised:#1f1f24;
+    --color-border-strong:#2a2a30; --color-border-subtle:#1f1f24;
+    --color-text-primary:#f4f4f5; --color-text-secondary:#8b8b93; --color-text-inverse:#0b0b0d;
+    --color-status-ok:#4ade80; --color-status-warn:#fbbf24; --color-status-bad:#f87171;
+    --font-primary: Poppins, "Poppins Fallback", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+    --font-xs:11px; --font-sm:12px; --font-md:13px; --font-lg:14px; --font-xl:15px; --font-2xl:16px; --font-3xl:20px;
+    --space-1:6px; --space-2:8px; --space-3:10px; --space-4:12px; --space-5:16px; --space-6:20px; --space-7:24px; --space-8:32px;
+    --radius-xs:8px; --radius-sm:12px; --radius-pill:9999px;
+    --shadow-1: rgba(0,0,0,.55) 0 2px 4px 0 inset, rgba(255,255,255,.08) 0 -1px 0 0 inset, rgba(255,255,255,.06) 0 1px 0 0;
+    --shadow-2: rgba(255,255,255,.45) 0 1px 0 0 inset, rgba(0,0,0,.22) 0 -2px 4px 0 inset, rgba(0,0,0,.45) 0 3px 0 0, rgba(0,0,0,.4) 0 6px 12px 0;
+    --motion-instant:120ms; --motion-fast:150ms;
+  }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--color-surface-base); color:var(--color-text-primary); font-family:var(--font-primary); font-size:var(--font-lg); font-weight:400; line-height:24px; -webkit-font-smoothing:antialiased; }
+  a { color:inherit; text-decoration:none; }
+  :focus-visible { outline:2px solid var(--color-text-primary); outline-offset:2px; border-radius:var(--radius-xs); }
+  .wrap { max-width:1120px; margin:0 auto; padding:0 var(--space-7); }
+
+  nav { border-bottom:1px solid var(--color-border-subtle); position:sticky; top:0; background:rgba(0,0,0,.88); backdrop-filter:blur(10px); z-index:5; }
+  nav .wrap { height:64px; display:flex; align-items:center; justify-content:space-between; gap:var(--space-5); }
+  .brand { display:flex; align-items:center; gap:var(--space-3); font-weight:600; font-size:var(--font-xl); }
+  .mark { width:28px; height:28px; border-radius:var(--radius-xs); background:var(--color-text-primary); color:var(--color-text-inverse); box-shadow:var(--shadow-2); display:grid; place-items:center; font-size:var(--font-lg); font-weight:700; }
+  .brand span { color:var(--color-text-secondary); font-weight:400; }
+  .links { display:flex; align-items:center; gap:var(--space-2); font-size:var(--font-md); }
+  .links a { color:var(--color-text-secondary); padding:var(--space-1) var(--space-4); border-radius:var(--radius-pill); transition:color var(--motion-fast), background var(--motion-fast); }
+  .links a:hover { color:var(--color-text-primary); background:var(--color-surface-muted); }
+  .links a:active { background:var(--color-surface-raised); }
+  .net { display:flex; align-items:center; gap:var(--space-2); font-size:var(--font-sm); color:var(--color-text-primary); padding:var(--space-1) var(--space-4); margin-left:var(--space-2); border-radius:var(--radius-pill); background:var(--color-surface-muted); box-shadow:var(--shadow-1); white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .dot { width:6px; height:6px; border-radius:50%; background:var(--color-text-secondary); flex:none; }
+  .dot.ok { background:var(--color-status-ok); } .dot.warn { background:var(--color-status-warn); } .dot.bad { background:var(--color-status-bad); }
+
+  .hero { padding:var(--space-8) 0 var(--space-7); }
+  .eyebrow { display:inline-block; font-size:var(--font-xs); letter-spacing:.08em; text-transform:uppercase; color:var(--color-text-secondary); padding:var(--space-1) var(--space-4); border:1px solid var(--color-border-strong); border-radius:var(--radius-pill); line-height:16px; }
+  h1 { margin:var(--space-5) 0 var(--space-2); font-size:var(--font-3xl); line-height:28px; font-weight:600; letter-spacing:-.01em; }
+  .lede { margin:0; color:var(--color-text-secondary); font-size:var(--font-lg); max-width:680px; }
+
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); border:1px solid var(--color-border-strong); border-radius:var(--radius-sm); background:var(--color-surface-muted); }
+  .stat { padding:var(--space-6) var(--space-7); border-left:1px solid var(--color-border-strong); min-width:0; }
+  .stat:first-child { border-left:0; }
+  .label { font-size:var(--font-xs); letter-spacing:.08em; text-transform:uppercase; color:var(--color-text-secondary); font-weight:500; line-height:16px; }
+  .value { margin-top:var(--space-2); font-size:var(--font-3xl); line-height:28px; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .value small { font-size:var(--font-sm); color:var(--color-text-secondary); font-weight:400; margin-left:var(--space-1); }
+  .hint { margin-top:var(--space-1); font-size:var(--font-sm); line-height:20px; color:var(--color-text-secondary); }
+
+  section { padding:var(--space-8) 0 0; }
+  .head { display:flex; align-items:center; justify-content:space-between; gap:var(--space-5); margin-bottom:var(--space-4); min-height:24px; }
+  h2 { margin:0; font-size:var(--font-2xl); font-weight:600; }
+  .head p { margin:0; color:var(--color-text-secondary); font-size:var(--font-md); }
+  .panel { border:1px solid var(--color-border-strong); border-radius:var(--radius-sm); background:var(--color-surface-muted); overflow:hidden; }
+  .cols { display:grid; grid-template-columns:5fr 7fr; gap:var(--space-6); align-items:start; }
+
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; font-size:var(--font-xs); letter-spacing:.08em; text-transform:uppercase; color:var(--color-text-secondary); font-weight:500; padding:var(--space-3) var(--space-7); border-bottom:1px solid var(--color-border-strong); }
+  td { padding:var(--space-4) var(--space-7); border-bottom:1px solid var(--color-border-subtle); vertical-align:middle; }
+  tr:last-child td { border-bottom:0; }
+  tbody tr { transition:background var(--motion-instant); } tbody tr:hover { background:rgba(255,255,255,.02); }
+  td.num { color:var(--color-text-secondary); font-size:var(--font-sm); width:1%; padding-right:0; font-variant-numeric:tabular-nums; }
+  td.r, th.r { text-align:right; }
+  .name { font-weight:500; } .desc { color:var(--color-text-secondary); font-size:var(--font-md); }
+  .mono { font-family:var(--font-mono); font-size:var(--font-sm); color:var(--color-text-secondary); }
+  .status { display:inline-flex; align-items:center; gap:var(--space-1); font-size:var(--font-sm); font-weight:500; line-height:16px; white-space:nowrap; padding:var(--space-1) var(--space-3); border-radius:var(--radius-pill); background:var(--color-surface-raised); box-shadow:var(--shadow-1); color:var(--color-text-primary); }
+  .res { display:inline-flex; align-items:center; gap:var(--space-3); justify-content:flex-end; flex-wrap:wrap; }
+  button.copy { all:unset; cursor:pointer; font-family:var(--font-mono); font-size:var(--font-sm); line-height:16px; color:var(--color-text-secondary); padding:var(--space-1) var(--space-2); border-radius:var(--radius-xs); transition:color var(--motion-fast), background var(--motion-fast); }
+  button.copy:hover { color:var(--color-text-primary); background:var(--color-surface-raised); }
+  button.copy:active { box-shadow:var(--shadow-1); }
+  button.copy:focus-visible { outline:2px solid var(--color-text-primary); outline-offset:2px; }
+
+  .vault { padding:var(--space-7); }
+  .ratio { display:flex; align-items:flex-end; justify-content:space-between; gap:var(--space-4); }
+  .ratio .value { margin-top:var(--space-1); }
+  .gauge { position:relative; height:8px; border-radius:var(--radius-pill); background:var(--color-surface-base); box-shadow:var(--shadow-1); margin:var(--space-5) 0 var(--space-2); }
+  .gauge i { position:absolute; left:0; top:0; bottom:0; border-radius:var(--radius-pill); background:var(--color-status-ok); transition:width var(--motion-fast); }
+  .gauge b { position:absolute; top:-3px; bottom:-3px; width:2px; background:var(--color-text-primary); border-radius:1px; }
+  .scale { display:flex; justify-content:space-between; font-size:var(--font-xs); line-height:16px; color:var(--color-text-secondary); font-variant-numeric:tabular-nums; }
+  dl { margin:var(--space-5) 0 0; }
+  dl div { display:flex; justify-content:space-between; align-items:center; gap:var(--space-5); padding:var(--space-3) 0; border-top:1px solid var(--color-border-subtle); }
+  dt { color:var(--color-text-secondary); font-size:var(--font-md); } dd { margin:0; font-variant-numeric:tabular-nums; text-align:right; }
+
+  footer { margin-top:var(--space-8); border-top:1px solid var(--color-border-subtle); padding:var(--space-7) 0 var(--space-8); color:var(--color-text-secondary); font-size:var(--font-sm); }
+  footer .wrap { display:flex; justify-content:space-between; gap:var(--space-5); flex-wrap:wrap; }
+
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+  @media (max-width:900px) {
+    .stats { grid-template-columns:repeat(2,1fr); } .stat:nth-child(3) { border-left:0; } .stat:nth-child(n+3) { border-top:1px solid var(--color-border-strong); }
+    .cols { grid-template-columns:1fr; } .links a { display:none; }
+    .hide-s { display:none; } td, th { padding-left:var(--space-5); padding-right:var(--space-5); } .wrap { padding:0 var(--space-5); }
+  }
+
+  .vaults { display:grid; grid-template-columns:repeat(3,1fr); gap:var(--space-6); }
+  .vault h3 { margin:0 0 var(--space-5); font-size:var(--font-xl); font-weight:600; display:flex; justify-content:space-between; align-items:center; gap:var(--space-3); }
+  .vault h3 em { display:block; font-style:normal; font-weight:400; font-size:var(--font-sm); line-height:16px; color:var(--color-status-bad); }
+  .controls { padding:var(--space-2) var(--space-7) var(--space-7); }
+  .group { padding-top:var(--space-5); }
+  .group .label { margin-bottom:var(--space-3); }
+  .slider { display:flex; align-items:center; gap:var(--space-4); margin-bottom:var(--space-3); padding:var(--space-3) var(--space-4); border-radius:var(--radius-xs); background:var(--color-surface-base); box-shadow:var(--shadow-1); }
+  .slider output { font-size:var(--font-md); width:56px; text-align:right; font-variant-numeric:tabular-nums; }
+  input[type=range] { flex:1; accent-color:var(--color-text-primary); height:4px; min-width:0; }
+  .btns { display:grid; gap:var(--space-2); }
+  button.act { all:unset; box-sizing:border-box; cursor:pointer; display:flex; align-items:center; gap:var(--space-3); width:100%; min-height:44px; padding:var(--space-3) var(--space-5); border:1px solid var(--color-border-strong); border-radius:var(--radius-xs); background:var(--color-surface-raised); font-size:var(--font-md); font-weight:500; line-height:20px; transition:border-color var(--motion-fast), background var(--motion-fast), transform var(--motion-instant); }
+  button.act:hover { border-color:var(--color-text-secondary); }
+  button.act:focus-visible { outline:2px solid var(--color-text-primary); outline-offset:2px; }
+  button.act:active { box-shadow:var(--shadow-1); transform:translateY(1px); }
+  button.act span { margin-left:auto; color:var(--color-text-secondary); font-size:var(--font-sm); font-weight:400; text-align:right; }
+  button.act.primary { background:var(--color-text-primary); color:var(--color-text-inverse); border-color:transparent; box-shadow:var(--shadow-2); margin-bottom:var(--space-1); }
+  button.act.primary span { color:#3f3f46; }
+  button.act.primary:active { box-shadow:none; transform:translateY(3px); }
+  button.act[disabled] { opacity:.5; cursor:progress; pointer-events:none; }
+  #log { max-height:560px; overflow:auto; }
+  .ev { display:grid; grid-template-columns:64px 6px 1fr; gap:var(--space-4); align-items:baseline; padding:var(--space-4) var(--space-7); border-bottom:1px solid var(--color-border-subtle); font-size:var(--font-md); line-height:20px; overflow-wrap:anywhere; }
+  .ev:last-child { border-bottom:0; }
+  .ev time { font-size:var(--font-sm); color:var(--color-text-secondary); font-variant-numeric:tabular-nums; }
+  .ev .dot { align-self:center; }
+  .empty { padding:var(--space-7); color:var(--color-text-secondary); }
+  .empty.error { color:var(--color-status-bad); }
+  @media (max-width:900px) { .vaults { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
-<header>
-  <h1><b>qUSD</b> · the stablecoin a quantum computer can't drain</h1>
-  <span class="tag">QoreChain EVM · chain 9800</span>
-  <span class="tag" id="signers">…</span>
-</header>
-<main>
-  <div class="card k"><h2>fETH price (PQ oracle)</h2><div class="big" id="price">–</div><div class="sub" id="round"></div></div>
-  <div class="card k"><h2>qUSD supply</h2><div class="big" id="supply">–</div><div class="sub" id="tcr"></div></div>
-  <div class="card k"><h2>Stability pool</h2><div class="big" id="pool">–</div><div class="sub" id="poolc"></div></div>
-  <div class="card k"><h2>Attacker's loot</h2><div class="big bad" id="loot">–</div><div class="sub">fETH the attacker holds. Must not grow.</div></div>
-
-  <div id="vaults" style="display:contents"></div>
-
-  <div class="card ctl"><h2>Demo controls</h2>
-    <div class="sub">Market</div>
-    <input id="px" type="range" min="900" max="2400" step="50" value="2000" oninput="pxv.textContent='$'+this.value" />
-    <div class="grid">
-      <button onclick="act('price',{price:px.value})">Publish price <b id="pxv">$2000</b> (ML-DSA-87 signed)</button>
-      <button onclick="act('liquidate')">Liquidate vaults below 110%</button>
-      <button onclick="act('redeem')">Redeem 100 qUSD for $1 each</button>
-      <button class="red" onclick="act('forge')">Attacker forges a $1 price</button>
-    </div>
-    <div class="sub" style="margin-top:12px">Q-Day: Alice's ECDSA key has leaked</div>
-    <div class="grid">
-      <button class="red" onclick="act('attack')">Attacker uses Alice's leaked key</button>
-      <button onclick="act('lockdown')">Alice: Lockdown</button>
-      <button class="green" onclick="act('rescue')">Alice: ML-DSA-87 rescue to a safe address</button>
-    </div>
+<nav><div class="wrap">
+  <div class="brand"><div class="mark">q</div>qUSD <span>/ local demo</span></div>
+  <div class="links">
+    <a href="https://github.com/debojyoti10CC/qusd">GitHub</a>
+    <a href="https://build.qorechain.io/p/qusd">Developer Fest</a>
+    <div class="net"><i class="dot" id="netdot"></i><span id="signers">connecting</span></div>
   </div>
-  <div class="card log"><h2>What just happened</h2><div id="log"></div></div>
-</main>
+</div></nav>
+
+<div class="wrap">
+  <div class="hero">
+    <div class="eyebrow">Local chain · chain id 9800 · real ML-DSA-87 signatures</div>
+    <h1>The stablecoin a quantum computer can't drain.</h1>
+    <p class="lede">Move the price, liquidate, and attack Alice's vault with her leaked ECDSA key. Every price and every rescue below is a real ML-DSA-87 signature.</p>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="label">Oracle price</div><div class="value" id="price">—</div><div class="hint" id="round">&nbsp;</div></div>
+    <div class="stat"><div class="label">qUSD supply</div><div class="value" id="supply">—</div><div class="hint" id="tcr">&nbsp;</div></div>
+    <div class="stat"><div class="label">Stability pool</div><div class="value" id="pool">—</div><div class="hint" id="poolc">&nbsp;</div></div>
+    <div class="stat"><div class="label">Taken by the attacker</div><div class="value" id="loot">—</div><div class="hint" id="lootc">Must stay at zero</div></div>
+  </div>
+
+  <section>
+    <div class="head"><h2>Vaults</h2><p>Liquidation below 110%</p></div>
+    <div class="vaults" id="vaults"></div>
+  </section>
+
+  <section>
+    <div class="cols demo">
+      <div>
+        <div class="head"><h2>Controls</h2></div>
+        <div class="panel controls">
+          <div class="group">
+            <div class="label">Market</div>
+            <div class="slider"><input id="px" type="range" min="900" max="2400" step="50" value="2000" aria-label="Price" /><output id="pxv">$2000</output></div>
+            <div class="btns">
+              <button class="act primary" data-act="price">Publish this price<span>2-of-3 ML-DSA-87</span></button>
+              <button class="act" data-act="liquidate"><i class="dot"></i>Liquidate vaults below 110%</button>
+              <button class="act" data-act="redeem"><i class="dot"></i>Redeem 100 qUSD at $1</button>
+              <button class="act" data-act="forge"><i class="dot bad"></i>Forge a $1 price<span>attacker</span></button>
+            </div>
+          </div>
+          <div class="group">
+            <div class="label">Q-Day: Alice's ECDSA key has leaked</div>
+            <div class="btns">
+              <button class="act" data-act="attack"><i class="dot bad"></i>Use Alice's leaked key<span>attacker</span></button>
+              <button class="act" data-act="lockdown"><i class="dot warn"></i>Lockdown<span>Alice, one ECDSA tx</span></button>
+              <button class="act" data-act="rescue"><i class="dot ok"></i>Rescue to a safe address<span>Alice, ML-DSA-87</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="head"><h2>Activity</h2><p>Newest first</p></div>
+        <div class="panel" id="log" aria-live="polite"><div class="empty">Loading…</div></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer><div class="wrap"><span>qUSD · Apache-2.0 · local demo with Solidity stand-ins for the QoreChain precompiles</span><span>The live testnet view is web/live.html</span></div></footer>
+
 <script>
   const $ = (id) => document.getElementById(id);
-  const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
-  async function act(name, body) {
-    document.body.style.cursor = "progress";
-    await fetch("/action/" + name, { method: "POST", body: body ? JSON.stringify(body) : "" });
-    document.body.style.cursor = "";
-    refresh();
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const status = (kind, text) => `<span class="status"><i class="dot ${kind}"></i>${esc(text)}</span>`;
+  const unit = (n, u) => `${esc(n)}<small>${u}</small>`;
+  const KIND = { good: "ok", bad: "bad", liq: "warn", oracle: "ok", info: "" };
+
+  async function act(name) {
+    const buttons = document.querySelectorAll("button.act");
+    buttons.forEach((b) => (b.disabled = true));
+    document.body.setAttribute("aria-busy", "true");
+    try {
+      const r = await fetch("/action/" + name, { method: "POST", body: name === "price" ? JSON.stringify({ price: $("px").value }) : "" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+    } catch (e) {
+      $("log").innerHTML = `<div class="empty error" role="alert">Action failed: ${esc(e.message)}. Is the demo server running?</div>`;
+    } finally {
+      buttons.forEach((b) => (b.disabled = false));
+      document.body.removeAttribute("aria-busy");
+      refresh();
+    }
   }
-  function pill(v) {
-    if (!v.active) return '<span class="pill dead">closed / liquidated</span>';
-    const l = v.lockdown ? ' <span class="pill lock">lockdown</span>' : "";
-    if (v.icr < 110) return '<span class="pill dead">liquidatable</span>' + l;
-    if (v.icr < 150) return '<span class="pill risk">at risk</span>' + l;
-    return '<span class="pill safe">safe</span>' + l;
+  function vaultState(v) {
+    if (!v.active) return status("bad", "Closed or liquidated");
+    if (v.lockdown) return status("warn", "Lockdown");
+    if (v.icr < 110) return status("bad", "Liquidatable");
+    if (v.icr < 150) return status("warn", "At risk");
+    return status("ok", "Safe");
   }
   async function refresh() {
-    const s = await (await fetch("/state")).json();
-    $("price").textContent = "$" + s.price;
-    $("round").textContent = "round " + s.round;
+    let s;
+    try {
+      s = await (await fetch("/state")).json();
+    } catch {
+      $("netdot").className = "dot bad";
+      $("signers").textContent = "demo server not running";
+      return;
+    }
+    $("netdot").className = "dot ok";
     $("signers").textContent = s.signers;
-    $("supply").textContent = s.supply;
-    $("tcr").textContent = "system collateral ratio " + s.tcr.toFixed(0) + "%";
-    $("pool").textContent = s.pool.qusd + " qUSD";
-    $("poolc").textContent = "+ " + s.pool.coll + " fETH earned from liquidations";
-    $("loot").textContent = s.attackerStolen === "0" ? "0 stolen" : s.attackerStolen + " fETH";
+    $("price").innerHTML = unit("$" + s.price, "fETH");
+    $("round").textContent = "Round " + s.round;
+    $("supply").innerHTML = unit(s.supply, "qUSD");
+    $("tcr").textContent = "System collateral ratio " + s.tcr.toFixed(0) + "%";
+    $("pool").innerHTML = unit(s.pool.qusd, "qUSD");
+    $("poolc").textContent = s.pool.coll === "0" ? "No liquidations yet" : s.pool.coll + " fETH earned from liquidations";
+    const stolen = s.attackerStolen !== "0";
+    $("loot").innerHTML = unit(s.attackerStolen, "fETH");
+    $("loot").style.color = stolen ? "var(--color-status-bad)" : "";
+    $("lootc").textContent = stolen ? "Funds were taken" : "Must stay at zero";
     $("vaults").innerHTML = s.vaults.map((v) => {
-      const w = v.active ? Math.min(100, (v.icr / 300) * 100) : 0;
-      const c = !v.active ? "var(--bad)" : v.icr < 110 ? "var(--bad)" : v.icr < 150 ? "var(--warn)" : "var(--good)";
-      return `<div class="card v"><h2>${esc(v.name)}'s vault ${v.name === "alice" ? "(ECDSA key leaked)" : ""}</h2>
-        <div class="big">${v.active ? v.icr.toFixed(0) + "%" : "–"}</div>${pill(v)}
-        <div class="bar"><i style="width:${w}%;background:${c}"></i></div>
-        <div class="row">collateral <b>${v.coll} fETH</b></div>
-        <div class="row">debt <b>${v.debt} qUSD</b></div>
-        <div class="row">classical (ECDSA) outflow left today <b>$${v.classicalLeft}</b></div></div>`;
+      const w = v.active ? Math.max(0, Math.min(100, ((v.icr - 100) / 400) * 100)) : 0;
+      const c = !v.active || v.icr < 110 ? "var(--color-status-bad)" : v.icr < 150 ? "var(--color-status-warn)" : "var(--color-status-ok)";
+      const name = v.name.charAt(0).toUpperCase() + v.name.slice(1);
+      return `<div class="panel vault">
+        <h3><span>${esc(name)}${v.name === "alice" ? "<em>ECDSA key leaked</em>" : ""}</span>${vaultState(v)}</h3>
+        <div class="ratio"><div><div class="label">Collateral ratio</div><div class="value">${v.active ? v.icr.toFixed(0) + "%" : "—"}</div></div></div>
+        <div class="gauge"><i style="width:${w}%;background:${c}"></i><b style="left:2.5%"></b></div>
+        <div class="scale"><span>100%</span><span>200%</span><span>300%</span><span>400%</span><span>500%+</span></div>
+        <dl>
+          <div><dt>Collateral</dt><dd>${esc(v.coll)} fETH</dd></div>
+          <div><dt>Debt</dt><dd>${esc(v.debt)} qUSD</dd></div>
+          <div><dt>ECDSA-only outflow left today</dt><dd>$${esc(v.classicalLeft)}</dd></div>
+        </dl></div>`;
     }).join("");
-    $("log").innerHTML = s.log.slice().reverse().map((l) => `<div class="${l.kind}"><time>${new Date(l.t).toLocaleTimeString()}</time><span>${esc(l.text)}</span></div>`).join("");
+    $("log").innerHTML = s.log.length ? s.log.slice().reverse().map((l) =>
+      `<div class="ev"><time>${new Date(l.t).toLocaleTimeString("en-GB")}</time><i class="dot ${KIND[l.kind] ?? ""}"></i><span>${esc(l.text)}</span></div>`).join("") : '<div class="empty">Nothing yet.</div>';
   }
+  $("px").addEventListener("input", () => ($("pxv").textContent = "$" + $("px").value));
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("button.act");
+    if (b) act(b.dataset.act);
+  });
   refresh(); setInterval(refresh, 2000);
 </script>
 </body>
