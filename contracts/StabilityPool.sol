@@ -6,6 +6,10 @@ import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {QUSD} from "./QUSD.sol";
 
+interface ILockdown {
+    function lockedDown(address who) external view returns (bool);
+}
+
 /// @title StabilityPool: qUSD holders who absorb liquidations.
 /// @notice Depositors hold shares of a pool of qUSD and collateral. A
 /// liquidation burns qUSD from the pool and adds the liquidated collateral,
@@ -33,6 +37,7 @@ contract StabilityPool is ReentrancyGuard {
     error NotManager();
     error ZeroAmount();
     error NotEnoughShares();
+    error LockedDown();
 
     constructor(address qusd_, address collateral_, address vaultManager_) {
         qusd = QUSD(qusd_);
@@ -51,18 +56,33 @@ contract StabilityPool is ReentrancyGuard {
         emit Provided(msg.sender, amount, s);
     }
 
+    /// Classical (ECDSA) withdrawal. Refused while the depositor is in
+    /// lockdown on the VaultManager: a leaked ECDSA key cannot empty a deposit
+    /// its owner has frozen.
     function withdraw(uint256 s) external nonReentrant {
+        if (ILockdown(vaultManager).lockedDown(msg.sender)) revert LockedDown();
+        _withdraw(msg.sender, s, msg.sender);
+    }
+
+    /// Withdrawal authorized by the depositor's ML-DSA-87 signature, which
+    /// the VaultManager checks (pqExecute, Action.PoolWithdraw).
+    function withdrawFor(address who, uint256 s, address to) external nonReentrant {
+        if (msg.sender != vaultManager) revert NotManager();
+        _withdraw(who, s, to);
+    }
+
+    function _withdraw(address who, uint256 s, address to) internal {
         if (s == 0) revert ZeroAmount();
-        if (shares[msg.sender] < s) revert NotEnoughShares();
+        if (shares[who] < s) revert NotEnoughShares();
         uint256 qOut = (s * totalDeposits) / totalShares;
         uint256 cOut = (s * totalCollateral) / totalShares;
-        shares[msg.sender] -= s;
+        shares[who] -= s;
         totalShares -= s;
         totalDeposits -= qOut;
         totalCollateral -= cOut;
-        if (qOut > 0) qusd.protocolTransfer(address(this), msg.sender, qOut);
-        if (cOut > 0) collateral.safeTransfer(msg.sender, cOut);
-        emit Withdrawn(msg.sender, s, qOut, cOut);
+        if (qOut > 0) qusd.protocolTransfer(address(this), to, qOut);
+        if (cOut > 0) collateral.safeTransfer(to, cOut);
+        emit Withdrawn(who, s, qOut, cOut);
     }
 
     /// What `who` would get by withdrawing everything now.

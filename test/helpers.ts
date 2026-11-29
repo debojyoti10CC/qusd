@@ -7,7 +7,7 @@ export const PQC_KEY_STATUS = "0x0000000000000000000000000000000000000A02";
 export const AI_ANOMALY = "0x0000000000000000000000000000000000000B02";
 
 export const E = (n: number | string) => ethers.parseEther(String(n));
-export const Action = { WithdrawCollateral: 0, Borrow: 1, Close: 2, SetClassicalLimit: 3, Unlock: 4 } as const;
+export const Action = { WithdrawCollateral: 0, Borrow: 1, Close: 2, SetClassicalLimit: 3, Unlock: 4, PoolWithdraw: 5 } as const;
 
 /** A real ML-DSA-87 key pair, deterministic per label so tests are reproducible. */
 export interface PQKey {

@@ -39,7 +39,8 @@ contract VaultManager is ReentrancyGuard {
         Borrow,
         Close,
         SetClassicalLimit,
-        Unlock
+        Unlock,
+        PoolWithdraw
     }
 
     struct Vault {
@@ -96,6 +97,7 @@ contract VaultManager is ReentrancyGuard {
     error ZeroAmount();
     error CannotLiquidateLast();
     error NotAscending();
+    error LimitTooLarge();
 
     constructor(address collateral_, address qusd_, address pool_, address oracle_, address treasury_) {
         collateral = IERC20(collateral_);
@@ -136,6 +138,17 @@ contract VaultManager is ReentrancyGuard {
 
     function tcr() external view returns (uint256) {
         return _icr(totalColl, totalDebt, price());
+    }
+
+    /// True while `o` has classical outflows switched off (also read by the StabilityPool).
+    function lockedDown(address o) external view returns (bool) {
+        return guards[o].lockdown;
+    }
+
+    /// Whether QoreChain's AI anomaly precompile answers on this network. While
+    /// it does not, classical outflows rely on the daily cap and lockdown only.
+    function aiScreenActive() external view returns (bool) {
+        return PQAuth.aiActive();
     }
 
     function classicalLeftToday(address o) public view returns (uint256) {
@@ -203,7 +216,7 @@ contract VaultManager is ReentrancyGuard {
     function repay(uint256 amount) external nonReentrant {
         Vault storage v = _live(msg.sender);
         if (amount == 0) revert ZeroAmount();
-        if (v.debt - amount < MIN_DEBT) revert DebtTooSmall();
+        if (amount > v.debt || v.debt - amount < MIN_DEBT) revert DebtTooSmall();
         qusd.burn(msg.sender, amount);
         v.debt -= amount;
         totalDebt -= amount;
@@ -232,7 +245,8 @@ contract VaultManager is ReentrancyGuard {
     }
 
     /// The panic button: one ECDSA transaction switches off every classical
-    /// outflow. Only an ML-DSA-87 signature can switch it back on.
+    /// outflow, from the vault and from the owner's stability-pool deposit.
+    /// Only an ML-DSA-87 signature can switch it back on.
     function lockdown() external {
         guards[msg.sender].lockdown = true;
         emit Lockdown(msg.sender, true);
@@ -249,7 +263,8 @@ contract VaultManager is ReentrancyGuard {
     // ------------------------------------------------ owner (ML-DSA-87, relayed)
 
     /// Execute an owner action authorized by an ML-DSA-87 signature. Anyone
-    /// may submit it. For Close, the caller pays the debt in qUSD.
+    /// may submit it. For Close, the caller pays the debt in qUSD. For
+    /// PoolWithdraw, `amount` is the owner's stability-pool shares.
     function pqExecute(Action a, address o, uint256 amount, address to, uint256 deadline, bytes calldata signature)
         external
         nonReentrant
@@ -270,11 +285,14 @@ contract VaultManager is ReentrancyGuard {
             _live(o);
             _close(o, to);
         } else if (a == Action.SetClassicalLimit) {
+            if (amount > type(uint128).max) revert LimitTooLarge();
             g.dailyLimitUsd = uint128(amount);
             emit ClassicalLimit(o, amount);
-        } else {
+        } else if (a == Action.Unlock) {
             g.lockdown = false;
             emit Lockdown(o, false);
+        } else {
+            pool.withdrawFor(o, amount, to);
         }
         emit PQAction(o, a, amount, to, n, msg.sender);
     }

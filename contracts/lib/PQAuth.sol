@@ -31,6 +31,14 @@ library PQAuth {
         if (!ok) revert BadPQSignature(who);
     }
 
+    /// Whether the AI anomaly precompile answers on this network. An inactive
+    /// precompile address returns success with no data.
+    function aiActive() internal view returns (bool) {
+        (bool success, bytes memory ret) =
+            AI_ANOMALY.staticcall(abi.encodeWithSelector(IQoreAI.aiAnomalyCheck.selector, address(0), uint256(0)));
+        return success && ret.length >= 64;
+    }
+
     /// QoreChain's AI anomaly screen for an outflow. Fails open when the
     /// precompile is absent (local chains) and never reverts.
     function aiFlagged(address sender, uint256 amount) internal view returns (bool) {

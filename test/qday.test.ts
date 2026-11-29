@@ -134,4 +134,28 @@ describe("Q-Day: a leaked ECDSA key cannot drain a vault", () => {
     expect(await ctx.qusd.balanceOf(to)).to.equal(E(3000));
     void pqKey;
   });
+
+  it("lockdown also freezes the stability-pool deposit; only ML-DSA-87 moves it out", async () => {
+    const ctx = await loadFixture(fixture);
+    await ctx.pool.connect(ctx.alice).provide(E(500));
+    const shares = await ctx.pool.shares(ctx.alice.address);
+    await ctx.manager.connect(ctx.alice).lockdown();
+    await expect(ctx.pool.connect(ctx.alice).withdraw(shares)).to.be.revertedWithCustomError(ctx.pool, "LockedDown");
+    // nobody but the manager can use the signed path
+    await expect(ctx.pool.connect(ctx.attacker).withdrawFor(ctx.alice.address, shares, ctx.attacker.address)).to.be.revertedWithCustomError(ctx.pool, "NotManager");
+    const safe = ethers.Wallet.createRandom().address;
+    const { sig, dl } = await signAction(ctx, ctx.userKeys.alice, Action.PoolWithdraw, shares, safe);
+    await ctx.manager.connect(ctx.relayer).pqExecute(Action.PoolWithdraw, ctx.alice.address, shares, safe, dl, sig);
+    expect(await ctx.qusd.balanceOf(safe)).to.equal(E(500));
+    expect(await ctx.pool.shares(ctx.alice.address)).to.equal(0);
+  });
+
+  it("reports the AI screen status and refuses out-of-range inputs cleanly", async () => {
+    const ctx = await loadFixture(fixture);
+    expect(await ctx.manager.aiScreenActive()).to.equal(true); // the local stand-in answers
+    await expect(ctx.manager.connect(ctx.alice).repay(E(5000))).to.be.revertedWithCustomError(ctx.manager, "DebtTooSmall");
+    const huge = 2n ** 128n;
+    const { sig, dl } = await signAction(ctx, ctx.userKeys.alice, Action.SetClassicalLimit, huge, ethers.ZeroAddress);
+    await expect(ctx.manager.pqExecute(Action.SetClassicalLimit, ctx.alice.address, huge, ethers.ZeroAddress, dl, sig)).to.be.revertedWithCustomError(ctx.manager, "LimitTooLarge");
+  });
 });
