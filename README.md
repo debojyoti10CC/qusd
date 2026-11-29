@@ -235,6 +235,11 @@ The transaction hashes are in `deployments/testnet-smoke.json`:
 The EVM window used for this run lists only the five qUSD contracts as
 allowed targets (`open app`), with a cap on transactions, blocks and value.
 
+**Live view:** open `web/live.html` in a browser. It is a static, read-only
+page (no server, no wallet) that reads the deployment above straight from the
+testnet: oracle price and round, supply, the vault, its lockdown state and
+which precompiles are active.
+
 `npm run testnet -- doctor` needs no wallet. It checks that `pqcVerify` and
 `pqcKeyStatus` are active on the testnet and accept a real ML-DSA-87 signature.
 
