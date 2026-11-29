@@ -109,12 +109,17 @@ classical ECDSA key alone can sign. qUSD assumes that key may leak.
 | What a leaked ECDSA key tries | Result |
 |---|---|
 | Withdraw collateral, borrow or close above **$1,000 per day** | refused: `ClassicalLimitExceeded` |
-| Any outflow after the owner pressed **Lockdown** | refused: `LockedDown`. Only an ML-DSA-87 signature can unlock it. |
-| An outflow that QoreChain's AI flags | refused: `AIFlagged` |
+| Any outflow after the owner pressed **Lockdown**, from the vault or the owner's stability-pool deposit | refused: `LockedDown`. Only an ML-DSA-87 signature can unlock it. |
+| An outflow that QoreChain's AI flags | refused: `AIFlagged` (only where the AI precompile is active, see the note below) |
 | Raise its own daily limit | refused. Lowering is allowed; raising needs ML-DSA-87. |
 | Sign with the attacker's own ML-DSA key | refused: `BadPQSignature` |
 | Replay, alter, delay or cross-deploy a signed action | refused: the signature binds chain, contract, action, owner, amount, recipient, nonce and deadline |
 | Present a copied public key with no proof of possession | refused: `PQKeyNotProven` |
+
+**AI screen status:** `aiAnomalyCheck` (`0x0B02`) is not active on the testnet
+or mainnet today (checked 29 November 2026; `VaultManager.aiScreenActive()`
+reports it). Until governance activates it, the daily cap and lockdown are the
+protection for classical outflows, and the AI check is skipped.
 
 **Rescue:** the owner signs "withdraw X to safe address Y" with ML-DSA-87, and
 **anyone can submit it** (gasless for the owner). The collateral moves even
@@ -122,14 +127,14 @@ while the ECDSA key is compromised.
 
 ## Proof: tests and live demo
 
-### 30 tests, using real ML-DSA-87 signatures
+### 32 tests, using real ML-DSA-87 signatures
 
-`npm test` → **30 passing**:
+`npm test` → **32 passing**:
 
 | Suite | What it covers |
 |---|---|
 | Oracle (10) | valid quorum; below threshold; forged signature; tampered price; replay; copied key; duplicate or unsorted signers; circuit breaker; stale price; signer rotation |
-| Q-Day (10) | daily cap; lockdown; rescue by relayer; the attacker's own key; altered, replayed, expired or cross-contract actions; copied key; AI screen; raising the limit; PQ close; PQ borrow |
+| Q-Day (12) | daily cap; lockdown; rescue by relayer; the attacker's own key; altered, replayed, expired or cross-contract actions; copied key; AI screen; raising the limit; PQ close; PQ borrow; lockdown of the stability-pool deposit and its PQ withdrawal; out-of-range inputs |
 | Vaults (10) | open with fee; below 110%; borrow and withdraw limits; repay and close; liquidation into the pool (depositors profit); redistribution with totals conserved; last-vault guard; redemption at $1; redemption ordering; a randomized run that checks the books after every step |
 
 The randomized run checks after every step that:
@@ -185,26 +190,53 @@ Network: `qorechain-diana`, EVM chain id `9800`, RPC `https://evm-testnet.qore.h
 
 ```bash
 cp .env.example .env          # QORE_MNEMONIC = a FRESH testnet-only wallet, funded from the faucet
-npm run testnet -- status     # accounts, PQC keys, windows, balances
-npm run testnet -- setup      # register ML-DSA-87 keys; fund and register the 3 oracle signers
-npm run testnet -- open       # open the deployer's EVM window (a hybrid-signed native tx)
-npm run testnet -- deploy     # collateral, oracle, pool, manager, qUSD -> deployments/testnet.json
-npm run testnet -- price 2000 # publish a 2-of-3 ML-DSA-87 signed price
+npm run testnet -- doctor      # read-only check of the live precompiles (no wallet needed)
+npm run testnet -- status      # accounts, PQC keys, windows, balances
+npm run testnet -- setup       # register ML-DSA-87 keys; fund and register the 3 oracle signers
+npm run testnet -- open deploy # short EVM window for the deployment (a hybrid-signed native tx)
+npm run testnet -- deploy      # collateral, oracle, pool, manager, qUSD -> deployments/testnet.json
+npm run testnet -- close       # close the deployment window
+npm run testnet -- open app    # EVM window scoped to the qUSD contracts only
+npm run testnet -- price 2000  # publish a 2-of-3 ML-DSA-87 signed price
+npm run testnet -- smoke       # vault, classical cap, lockdown, ML-DSA-87 rescue on chain
 npm run testnet -- mint 0x... 10
 ```
 
 Account 0 of the mnemonic deploys, and accounts 1 to 3 are the oracle signers.
 Every account's ML-DSA-87 key is derived from the same mnemonic.
 
-**Testnet addresses:** _not deployed yet. They go here after deployment._
+**Testnet addresses** (deployed 29 November 2026, also in `deployments/testnet.json`):
 
 | Contract | Address |
 |---|---|
-| Collateral (tfETH) | – |
-| PQOracle | – |
-| StabilityPool | – |
-| VaultManager | – |
-| QUSD | – |
+| Collateral (tfETH) | `0x7e97bb00Ed4574aa6D48b0793d62DB4846916dA6` |
+| PQOracle | `0x763bb710c80edE3Abc4C17a38E56D35fff997c9c` |
+| StabilityPool | `0x7576d983C82F7E3c3eF729189A77E854DAc2d6d0` |
+| VaultManager | `0x154eF0198A1C5900510D32e95ECbba786119e255` |
+| QUSD | `0x5d1687555DE01eBD5254fA72F71c4eB5cB331dCb` |
+
+Deployer and vault owner: `qor1hnftnp7p3vnwns55r3z48wnxm0ddjh46xvvyzr` (`0xbCd2B987C18b26E9C2941c4553BA66dbDAd95ebA`).
+
+### Proof on the live testnet
+
+`npm run testnet -- smoke` ran the Q-Day story against the real precompiles.
+The transaction hashes are in `deployments/testnet-smoke.json`:
+
+| Step | Result on chain |
+|---|---|
+| Publish a price signed by 2 of 3 ML-DSA-87 oracle keys | accepted by `pqcVerify` |
+| Open a vault: 2 tfETH, borrow 500 qUSD | done |
+| ECDSA key alone withdraws 1 tfETH | refused: `ClassicalLimitExceeded` |
+| Owner presses lockdown | done |
+| ECDSA key alone withdraws or borrows | refused: `LockedDown` |
+| Owner's ML-DSA-87 signature moves 0.5 tfETH to a fresh address | done |
+| ML-DSA-87 unlock | done |
+
+The EVM window used for this run lists only the five qUSD contracts as
+allowed targets (`open app`), with a cap on transactions, blocks and value.
+
+`npm run testnet -- doctor` needs no wallet. It checks that `pqcVerify` and
+`pqcKeyStatus` are active on the testnet and accept a real ML-DSA-87 signature.
 
 ## Project status
 
@@ -213,12 +245,12 @@ As of 29 November 2026. Submission deadline: **2 December 2026, 23:59 UTC**.
 | Item | Status |
 |---|---|
 | Contracts (oracle, vaults, pool, token, PQ guard) | ✅ done |
-| Tests (30, real ML-DSA-87) | ✅ all passing |
+| Tests (32, real ML-DSA-87) | ✅ all passing |
 | Local live demo and dashboard | ✅ working, screenshot in `docs/demo.jpg` |
-| Testnet tooling (`scripts/testnet.mts`) | ✅ written and typechecked; read-only `status` checked against the live testnet |
+| Testnet tooling (`scripts/testnet.mts`) | ✅ run end to end on the live testnet |
 | README, threat model, AI usage, Apache-2.0 licence | ✅ done |
 | Public GitHub repository | ✅ this repo |
-| Testnet deployment and addresses | ⏳ needs a funded, fresh testnet wallet |
+| Testnet deployment and addresses | ✅ deployed, addresses above, smoke run recorded |
 | Two-stage QCAI audit (reports in `docs/audit/`) | ⏳ run on QoreChain's dashboard |
 | Demo video (up to 3 minutes) | ⏳ to record |
 | Fest project page (category, kits, testnet address) | ⏳ to fill in |
@@ -252,7 +284,9 @@ AI_USAGE.md            how AI was used to build this
 - Redemptions take a caller-supplied list that must be in ascending ratio order, not a global sorted list. This affects fairness, not solvency.
 - There is a single collateral type. On the testnet it is a test token standing in for fETH.
 - Stability-pool shares can be front-run, as in Liquity v1.
-- The AI precompile check fails open when the precompile is absent (local chains).
+- The AI precompile check fails open when the precompile is absent. It is absent on the testnet and mainnet today.
+- qUSD or collateral held directly in a wallet (not in a vault or the pool) is an ordinary ERC-20 balance and has no guard.
+- A stability-pool deposit has the lockdown switch but no daily cap.
 - It is not audited. The QCAI audit reports will go in `docs/audit/`.
 
 Details: [THREAT_MODEL.md](THREAT_MODEL.md).

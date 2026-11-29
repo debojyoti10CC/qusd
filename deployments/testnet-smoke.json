@@ -1,0 +1,50 @@
+{
+  "ranAt": "2026-11-29T03:03:15.555Z",
+  "owner": "0xbCd2B987C18b26E9C2941c4553BA66dbDAd95ebA",
+  "steps": [
+    {
+      "step": "publish a 2-of-3 ML-DSA-87 signed price ($2000)",
+      "result": "0x862cdbb3ec1cfe031edcb5eaad5554b720143bc80558565670dc405ad3d4a8a8"
+    },
+    {
+      "step": "mint 2 tfETH test collateral",
+      "result": "0x2cebf9dbd0e76636ba6b87f3fc163e04d7fe0b99730e58f720e309aed27d1f9b"
+    },
+    {
+      "step": "approve the vault manager",
+      "result": "0x16973d28946568e350db17461f2a01a2f2a6303c7d7b2fcd8699503bd0f264d4"
+    },
+    {
+      "step": "open a vault: 2 tfETH, borrow 500 qUSD",
+      "result": "0x10db8a3215aecc77615e1d549e0d97f72b91300c87a634bd96eb21666850fbf0"
+    },
+    {
+      "step": "ECDSA key alone: withdraw 1 tfETH (over the daily cap)",
+      "result": "refused: ClassicalLimitExceeded"
+    },
+    {
+      "step": "owner presses lockdown (one ECDSA tx)",
+      "result": "0xff407dfcc5b3f9758d522107a75362b4b0b9f85075ee707784fc2999cb06571d"
+    },
+    {
+      "step": "ECDSA key alone: withdraw 0.01 tfETH",
+      "result": "refused: LockedDown"
+    },
+    {
+      "step": "ECDSA key alone: borrow 10 qUSD",
+      "result": "refused: LockedDown"
+    },
+    {
+      "step": "ML-DSA-87 rescue: 0.5 tfETH to 0xCB78002B…",
+      "result": "0x46f083134e75ffb05ca66464bafec6bb2c1970c3661fa214a217c3a64b18747b"
+    },
+    {
+      "step": "safe address balance",
+      "result": "0.5 tfETH"
+    },
+    {
+      "step": "ML-DSA-87 unlock",
+      "result": "0xb648171af8c67ab0c7f70457f6fa31ad0e7713949c3bb16d2ff4ab1ffb0304d8"
+    }
+  ]
+}
