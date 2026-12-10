@@ -8,3 +8,5 @@ coverage/
 localchain.log
 demo.log
 deployments/*.local.json
+.DS_Store
+Thumbs.db
