@@ -10,3 +10,5 @@ demo.log
 deployments/*.local.json
 .DS_Store
 Thumbs.db
+.env.local
+*.log
