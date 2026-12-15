@@ -12,3 +12,5 @@ deployments/*.local.json
 Thumbs.db
 .env.local
 *.log
+.vscode/
+.idea/
